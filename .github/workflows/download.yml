@@ -23,13 +23,16 @@ jobs:
           mkdir -p ~/.config/rclone
           echo "${{ secrets.RCLONE_CONFIG }}" > ~/.config/rclone/rclone.conf
 
+      - name: Configurer cookies
+        run: echo "${{ secrets.YOUTUBE_COOKIES }}" > cookies.txt
+
       - name: Télécharger et envoyer sur Drive
         run: |
           mkdir -p videos_temp
           echo "${{ github.event.inputs.urls }}" | while read url; do
             if [ ! -z "$url" ]; then
               echo "⬇️ Téléchargement : $url"
-              yt-dlp -o "videos_temp/%(title)s.%(ext)s" "$url"
+              yt-dlp --cookies cookies.txt -o "videos_temp/%(title)s.%(ext)s" "$url"
               rclone copy videos_temp/ "sadi automation:Videos" --progress
               rm -rf videos_temp/*
               echo "✅ Envoyé sur Drive !"
