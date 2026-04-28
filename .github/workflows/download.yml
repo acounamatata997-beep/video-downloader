@@ -1,0 +1,37 @@
+name: Video Downloader
+
+on:
+  workflow_dispatch:
+    inputs:
+      urls:
+        description: 'Colle tes liens ici (un par ligne)'
+        required: true
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Installer yt-dlp
+        run: pip install yt-dlp
+
+      - name: Installer rclone
+        run: curl https://rclone.org/install.sh | sudo bash
+
+      - name: Configurer rclone
+        run: |
+          mkdir -p ~/.config/rclone
+          echo "${{ secrets.RCLONE_CONFIG }}" > ~/.config/rclone/rclone.conf
+
+      - name: Télécharger et envoyer sur Drive
+        run: |
+          mkdir -p videos_temp
+          echo "${{ github.event.inputs.urls }}" | while read url; do
+            if [ ! -z "$url" ]; then
+              echo "⬇️ Téléchargement : $url"
+              yt-dlp -o "videos_temp/%(title)s.%(ext)s" "$url"
+              rclone copy videos_temp/ "sadi automation:Videos" --progress
+              rm -rf videos_temp/*
+              echo "✅ Envoyé sur Drive !"
+            fi
+          done
